@@ -1,0 +1,30 @@
+name: Zero-Float & Lean 4 Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run zero-float verifier and pytest
+        run: |
+          python3 scripts/verify_zero_float.py
+          pytest -q scripts/test_verify.py
+      - name: Install Lean 4.36.0 via elan & audit axioms
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lean --version
+          lean -o MoharInertia52.olean MoharInertia52.lean
+          LEAN_PATH=. lean AuditAxioms.lean
